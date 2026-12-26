@@ -119,3 +119,9 @@ Seed ini hanya untuk data demo; pubkey seed tidak boleh dimasukkan ke `APP_ADMIN
 - [Relay & NIP-05](docs/Relay.md) — protokol WebSocket, autentikasi, batas, dan semantik event.
 - [Blossom](docs/Blossom.md) — unggah/baca/hapus media, autentikasi BUD-11, penyimpanan, dan statistik.
 - [Lokalisasi](docs/Localization.md) — arsitektur id/en, format angka/tanggal, dan celah terjemahan.
+
+## Lisensi
+
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+Dirilis di bawah [MIT + No Capture License (MITNC-1.1)](LICENSE). Hak cipta 2026 Sugeng Tigefa.
