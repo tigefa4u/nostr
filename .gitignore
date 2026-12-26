@@ -9,3 +9,5 @@ dist
 .freebuff/
 uploads/
 skills-lock.json
+!/public/*.png
+!/public/*.ico

@@ -70,6 +70,15 @@ const NIP11_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
 };
 
+const STATIC_ASSETS: Record<string, true> = {
+  '/favicon.ico': true,
+  '/favicon.svg': true,
+  '/favicon-32.png': true,
+  '/favicon-16.png': true,
+  '/apple-touch-icon.png': true,
+  '/og-image.png': true,
+};
+
 const BLOSSOM_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-SHA-256',
@@ -1553,6 +1562,9 @@ export default {
       }
       if (url.pathname.startsWith('/media/')) {
         return withSecurityHeaders(await handleMedia(request, env, url.pathname.slice('/media/'.length)));
+      }
+      if (STATIC_ASSETS[url.pathname]) {
+        return withSecurityHeaders(await env.ASSETS.fetch(request));
       }
       const assetResponse = await env.ASSETS.fetch(request);
       return withSecurityHeaders(assetResponse);
