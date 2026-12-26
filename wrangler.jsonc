@@ -41,7 +41,8 @@
     "APP_AUTHOR_BIO": "Menulis pendek, menyimpan yang penting. Catatan kecil tentang kerja, desain, dan hal-hal yang layak diingat.",
     "APP_AUTHOR_LOCATION": "Indonesia",
     "APP_AUTHOR_FOCUS": "menulis, kerja, desain",
-    "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3"
+    "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3",
+    "SEED_DEMO": "true"
   },
   "observability": {
     "enabled": false,
@@ -100,7 +101,8 @@
         "APP_AUTHOR_BIO": "Menulis pendek, menyimpan yang penting. Catatan kecil tentang kerja, desain, dan hal-hal yang layak diingat.",
         "APP_AUTHOR_LOCATION": "Indonesia",
         "APP_AUTHOR_FOCUS": "menulis, kerja, desain",
-        "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3"
+        "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3",
+        "SEED_DEMO": "false"
       },
       "observability": {
         "enabled": false,

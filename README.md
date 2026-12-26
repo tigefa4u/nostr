@@ -9,7 +9,7 @@ Microblog Nostr satu pemilik: React 19 + MUI 7 + Vite untuk UI, Cloudflare Worke
 
 - **Baca publik:** feed, thread, profil, pencarian, dan bookmark dibaca langsung dari relay Nostr same-origin (`/relay`, alias `/nostr`) lewat WebSocket `REQ`; tidak ada REST feed.
 - **Tulis khusus admin:** login dengan nsec (disimpan di `localStorage`) atau ekstensi NIP-07, lalu event ditandatangani dan dikirim lewat NIP-42 `AUTH`. Pubkey harus terdaftar di `APP_ADMIN_NPUBS`.
-- **Data awal:** D1 diinisialisasi otomatis; jika tabel event kosong, Worker mengisi profil dan catatan demo bertanda tangan dari seed key deterministik. Profil publik `/api/meta`, NIP-05, dan NIP-11 memakai pubkey admin; seed author hanya dipakai untuk event demo (lihat `docs/Relay.md`).
+- **Data awal:** D1 diinisialisasi otomatis; jika tabel event kosong dan `SEED_DEMO=true`, Worker mengisi profil dan catatan demo bertanda tangan dari seed key deterministik. `SEED_DEMO` aktif di konfigurasi lokal/preview dan `false` di produksi. Profil publik `/api/meta`, NIP-05, dan NIP-11 memakai pubkey admin; seed author hanya dipakai untuk event demo (lihat `docs/Relay.md`).
 - **Konten:** catatan Markdown GFM, unggah gambar Blossom (maks. 4 gambar per catatan, 5 MB per gambar), pratinjau tautan, konversi mata uang `$IDR` (kurs Frankfurter), balasan/thread, suka, bookmark NIP-51, fokus topik lokal, arsip ZIP, dasbor status, tema terang/gelap/sistem, dan bahasa UI Indonesia/Inggris.
 - **Media:** rute Blossom `/blossom/*` dengan autentikasi BUD-11; rute lama `/media/*` masih dilayani untuk kompatibilitas.
 - **UI bilingual, bukan seluruh stack:** pesan UI punya paritas kunci `id`/`en` (397 kunci per bahasa), tetapi sebagian error klien, error/API Worker, NIP-11, dan teks ekspor masih berbahasa Indonesia.
@@ -87,7 +87,7 @@ Binding:
 - `MEDIA` — hanya di blok `env.production`, bucket R2 `tigefa-notes-media`; di luar itu media jatuh ke D1.
 - `ASSETS` — static assets `dist/` dengan fallback SPA dan `run_worker_first: true`.
 
-Blok `env.production` menambahkan R2 dan Custom Domain `tigefa.top` dengan variabel yang sama. Karena `npm run deploy` tidak meneruskan `--env production`, deploy yang memakai R2/domain harus menjalankan `npx wrangler deploy --env production` (atau mengubah script).
+Blok `env.production` menambahkan R2 dan Custom Domain `tigefa.top` dengan variabel yang sama, kecuali `SEED_DEMO=false`. Karena `npm run deploy` tidak meneruskan `--env production`, deploy yang memakai R2/domain harus menjalankan `npx wrangler deploy --env production` (atau mengubah script).
 
 ## Identitas admin dan seed
 
@@ -105,7 +105,7 @@ Data demo (catatan, balasan, reaksi, dan kind 0 pendukung tampilan feed) tetap d
 npub1h9uejw344sdtf2thpmpa3hs3rnxpdl8v9tjqvd78hwhqhk8nr6js75p2w7
 ```
 
-Seed ini hanya untuk data demo; pubkey seed tidak boleh dimasukkan ke `APP_ADMIN_NPUBS`. Profil `/api/meta` membaca event kind 0 milik pubkey admin jika sudah ada; selama belum ada, nilainya berasal dari variabel `APP_AUTHOR_*`.
+Seed ini hanya untuk data demo lokal/preview (`SEED_DEMO=true`); produksi memakai `SEED_DEMO=false` dan tidak mengisi ulang seed saat event kosong. Pubkey seed tidak boleh dimasukkan ke `APP_ADMIN_NPUBS`. Profil `/api/meta` membaca event kind 0 milik pubkey admin jika sudah ada; selama belum ada, nilainya berasal dari variabel `APP_AUTHOR_*`.
 
 ## Batasan yang diketahui saat ini
 

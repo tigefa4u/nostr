@@ -6,7 +6,7 @@ Dokumen ini menjelaskan implementasi relay di `src/worker/index.ts` (dokumen NIP
 
 - Semua koneksi WebSocket diarahkan ke satu Durable Object: `env.NOSTR_RELAY.idFromName('main')`.
 - Event **tidak** disimpan di storage Durable Object. Data event ada di D1 (`nostr_events`, `nostr_tags`); DO menyimpan state koneksi/subscription di WebSocket attachment memakai Cloudflare WebSocket hibernation API.
-- Skema D1 dijalankan idempoten saat upgrade WebSocket (`ensureSchema`). Seed demo tidak dijalankan dari relay; seed hanya berjalan lewat `ensureDatabase` pada request API/Blossom (misalnya `/api/meta` atau `/api/health`).
+- Skema D1 dijalankan idempoten saat upgrade WebSocket (`ensureSchema`). Seed demo tidak dijalankan dari relay; seed hanya berjalan lewat `ensureDatabase` pada request API/Blossom (misalnya `/api/meta` atau `/api/health`) dan hanya jika `SEED_DEMO === "true"` serta belum ada event kind 1.
 - Relay melayani baca publik dan tulis khusus admin:
   - `REQ`, `COUNT`, dan `CLOSE` boleh tanpa autentikasi.
   - Semua `EVENT` wajib melewati NIP-42 `AUTH` dan pubkey harus terdaftar di `APP_ADMIN_NPUBS`.

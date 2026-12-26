@@ -30,6 +30,7 @@ export interface Env {
   APP_AUTHOR_LOCATION?: string;
   APP_AUTHOR_FOCUS?: string;
   APP_ADMIN_NPUBS?: string;
+  SEED_DEMO?: string;
 }
 
 interface Profile {
@@ -211,6 +212,7 @@ async function ensureDatabase(env: Env): Promise<void> {
 
 async function initializeDatabase(env: Env): Promise<void> {
   await env.DB.batch(SCHEMA_STATEMENTS.map((statement) => env.DB.prepare(statement)));
+  if (env.SEED_DEMO !== 'true') return;
   const countRow = await env.DB.prepare('SELECT COUNT(*) AS count FROM nostr_events WHERE kind = 1').first<{
     count: number;
   }>();
