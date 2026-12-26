@@ -1,0 +1,11 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+*.log
+.DS_Store
+.agents/
+.omp/
+.freebuff/
+uploads/
+skills-lock.json

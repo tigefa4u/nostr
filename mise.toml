@@ -1,0 +1,29 @@
+[tools]
+node = { version = "latest", minimum_release_age = "0s", lazy = true }
+"npm:cf" = { version = "latest", minimum_release_age = "0s" }
+"npm:wrangler" = { version = "latest", minimum_release_age = "0s" }
+fnox = { version = "latest", minimum_release_age = "0s", lazy = true }
+python = { version = "latest", minimum_release_age = "0s", lazy = true }
+
+[env]
+_.path = "./node_modules/.bin"
+
+[tasks.build]
+description = "Build application"
+run = "npm run build"
+
+[tasks.dev]
+description = "Start development server"
+run = "npm run dev"
+
+[tasks.deploy]
+description = "Deploy application"
+usage = '''
+flag "--dry-run" help="Enable dry run mode"
+'''
+run = '''
+wrangler deploy
+{% if usage.verbose %}
+  wrangler deploy --dry-run
+{% endif %}
+'''

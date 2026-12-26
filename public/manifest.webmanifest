@@ -1,0 +1,17 @@
+{
+  "name": "catatan — Tigefa",
+  "short_name": "catatan",
+  "description": "Microblog pribadi Tigefa.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EEF2F7",
+  "theme_color": "#1E4ED8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

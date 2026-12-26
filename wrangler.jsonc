@@ -1,0 +1,113 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tigefa-notes",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  // Konfigurasi utama dipakai Preview Freecode. Preview tidak dapat memuat R2,
+  // jadi unggahan gambar memakai tabel cadangan media_blobs di D1.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tigefa-notes",
+      "database_id": "e417f59b-84a3-443e-aed2-c8dbdc572f64"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NOSTR_RELAY",
+        "class_name": "NostrRelay"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["NostrRelay"]
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": {
+    "APP_NAME": "catatan",
+    "APP_AUTHOR_NAME": "Tigefa",
+    "APP_AUTHOR_HANDLE": "tigefa",
+    "APP_AUTHOR_BIO": "Menulis pendek, menyimpan yang penting. Catatan kecil tentang kerja, desain, dan hal-hal yang layak diingat.",
+    "APP_AUTHOR_LOCATION": "Indonesia",
+    "APP_AUTHOR_FOCUS": "menulis, kerja, desain",
+    "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3"
+  },
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false },
+    "traces": { "enabled": false },
+    "issues": { "enabled": false }
+  },
+  // Deploy produksi memakai environment ini: R2 aktif, domain kustom terpasang.
+  // Jika zona tigefa.top belum ada di akun Cloudflare yang sama, hapus blok
+  // routes lalu tambahkan custom domain lewat dashboard Cloudflare.
+  "env": {
+    "production": {
+      "name": "tigefa-notes",
+      "main": "src/worker/index.ts",
+      "workers_dev": false,
+      "compatibility_date": "2026-12-24",
+      "compatibility_flags": ["nodejs_compat"],
+      "upload_source_maps": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tigefa-notes",
+          "database_id": "e417f59b-84a3-443e-aed2-c8dbdc572f64"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NOSTR_RELAY",
+            "class_name": "NostrRelay"
+          }
+        ]
+      },
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "tigefa-notes-media"
+        }
+      ],
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": true
+      },
+      "routes": [
+        {
+          "pattern": "tigefa.top",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        "APP_NAME": "catatan",
+        "APP_AUTHOR_NAME": "Tigefa",
+        "APP_AUTHOR_HANDLE": "tigefa",
+        "APP_AUTHOR_BIO": "Menulis pendek, menyimpan yang penting. Catatan kecil tentang kerja, desain, dan hal-hal yang layak diingat.",
+        "APP_AUTHOR_LOCATION": "Indonesia",
+        "APP_AUTHOR_FOCUS": "menulis, kerja, desain",
+        "APP_ADMIN_NPUBS": "npub1mazv30wv7ps559ldtcucjghjxfu8wmma2xfy22dl4y5zcaxehe8qjpgyh3"
+      },
+      "observability": {
+        "enabled": false,
+        "logs": { "enabled": false },
+        "traces": { "enabled": false },
+        "issues": { "enabled": false }
+      }
+    }
+  }
+}
