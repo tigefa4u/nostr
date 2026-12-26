@@ -4,7 +4,8 @@
 
 ## Commands
 
-- `npm run check` — TypeScript only (`tsc --noEmit`). No test suite exists.
+- `npm test` — parser unit tests via Node test runner (`tests/parser.test.ts`).
+- `npm run check` — TypeScript only (`tsc --noEmit`).
 - `npm run build` — Vite build into `dist/`.
 - `npm run dev` — `vite build && wrangler dev` (local Worker, local D1, no R2 binding).
 - `npx wrangler deploy --env production` — production config (R2 `MEDIA`, custom domain). `npm run deploy` calls `wrangler deploy` without `--env production`, so don't assume it uses the production block.
@@ -37,6 +38,6 @@
 - **Localization:** all new UI copy goes into both the `id` and `en` objects of the relevant catalog under `src/localization/messages/`; `en` is typed against the `id` keys. Default language is `id`; persisted in `localStorage` as `catatan.language`. Known gaps: client error defaults (`api.ts`, `nostrClient.tsx`, `nostrData.ts`, `useFeed.ts`), worker/API/NIP-11 errors, and export text are Indonesian-only.
 - **Routes and storage keys keep Indonesian names** (e.g. `/jelajah`, `/disimpan`, `/arsip`, `catatan.theme`, `catatan.nostr.session`) regardless of UI language. Don't rename them for i18n.
 - **Security-sensitive client state:** nsec mode stores the private key in localStorage (`catatan.nostr.session`). Don't add logging of session material.
-- **Docs reflect current gaps:** no automated tests; archive export packages only relative `/blossom/`/`/media/` image URLs (current uploads return absolute URLs); Blossom has no list/mirror/UI-delete flow; relay has no write federation/NIP-65, no read auth, and no profile-edit UI (clients only read kind 0 metadata from the public NIP-05 relay list).
+- **Docs reflect current gaps:** test coverage is limited to parser unit tests (`npm test`); archive export packages only relative `/blossom/`/`/media/` image URLs (current uploads return absolute URLs); Blossom has no list/mirror/UI-delete flow; relay has no write federation/NIP-65, no read auth, and no profile-edit UI (clients only read kind 0 metadata from the public NIP-05 relay list).
 
 Keep docs and AGENTS in sync when changing relay limits, NIP support, Blossom auth/storage, or localization coverage.

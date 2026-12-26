@@ -13,7 +13,7 @@ Microblog Nostr satu pemilik: React 19 + MUI 7 + Vite untuk UI, Cloudflare Worke
 - **Konten:** catatan Markdown GFM, unggah gambar Blossom (maks. 4 gambar per catatan, 5 MB per gambar), pratinjau tautan, konversi mata uang `$IDR` (kurs Frankfurter), balasan/thread, suka, bookmark NIP-51, fokus topik lokal, arsip ZIP, dasbor status, tema terang/gelap/sistem, dan bahasa UI Indonesia/Inggris.
 - **Media:** rute Blossom `/blossom/*` dengan autentikasi BUD-11; rute lama `/media/*` masih dilayani untuk kompatibilitas.
 - **UI bilingual, bukan seluruh stack:** pesan UI punya paritas kunci `id`/`en` (397 kunci per bahasa), tetapi sebagian error klien, error/API Worker, NIP-11, dan teks ekspor masih berbahasa Indonesia.
-- **Belum ada test otomatis.** Verifikasi statis memakai `npm run check` dan build memakai `npm run build`.
+- **Test parser terbatas:** `npm test` menjalankan unit test parser metadata kind 0 dan topik fokus; verifikasi statis memakai `npm run check` dan build memakai `npm run build`.
 
 ## Fitur dan rute UI
 
@@ -60,6 +60,7 @@ Script lain:
 
 | Perintah | Fungsi |
 | --- | --- |
+| `npm test` | Unit test parser metadata kind 0 dan topik fokus (`node --test`) |
 | `npm run check` | TypeScript `tsc --noEmit` |
 | `npm run build` | Build Vite ke `dist/` |
 | `npm run preview` | `vite preview` untuk hasil build |
@@ -109,7 +110,7 @@ Seed ini hanya untuk data demo lokal/preview (`SEED_DEMO=true`); produksi memaka
 
 ## Batasan yang diketahui saat ini
 
-- Tidak ada test suite otomatis.
+- Cakupan test otomatis masih terbatas pada parser metadata kind 0 dan topik fokus.
 - Hanya satu admin/penulis; belum ada UI ubah profil, hapus catatan, atau hapus media Blossom (endpoint `DELETE /blossom/<sha256>` sudah ada).
 - Relay tidak melakukan federasi keluar/masuk, tidak mengiklankan NIP-65, dan tidak mendukung autentikasi baca. Semua `REQ` publik. Klien hanya membaca event kind 0 metadata dari relay publik pada daftar NIP-05; catatan dan interaksi tetap memakai relay same-origin.
 - `npm run archive` rusak karena `scripts/make-archive.mjs` tidak ada di checkout.

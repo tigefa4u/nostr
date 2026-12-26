@@ -7,7 +7,7 @@ export function parseFocusTopics(focus: string | undefined): string[] {
   const seen = new Set<string>();
   const topics: string[] = [];
   for (const raw of focus.split(/[,;\n]+/)) {
-    const topic = raw.trim().replace(/^#/, '').toLowerCase();
+    const topic = raw.trim().replace(/^#+\s*/, '').toLowerCase();
     if (!topic || seen.has(topic)) continue;
     seen.add(topic);
     topics.push(topic);

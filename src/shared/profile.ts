@@ -40,6 +40,14 @@ function parseFocus(value: unknown): string | undefined {
   return topics.length > 0 ? topics.join(', ') : undefined;
 }
 
+/** NIP-05 local part characters, dengan fallback bila hasilnya kosong. */
+function normalizeHandle(value: unknown): string | undefined {
+  const raw = cleanString(value);
+  if (!raw) return undefined;
+  const handle = raw.toLowerCase().replace(/[^a-z0-9_.-]+/g, '');
+  return /[a-z0-9]/.test(handle) ? handle : undefined;
+}
+
 export function parseKind0Content(content: string): Kind0Metadata | null {
   let data: unknown;
   try {
@@ -52,8 +60,7 @@ export function parseKind0Content(content: string): Kind0Metadata | null {
   const displayName = cleanString(raw.display_name);
   const rawName = cleanString(raw.name);
   const name = displayName || rawName;
-  const handleSource = cleanString(raw.handle) || rawName || displayName;
-  const handle = handleSource ? handleSource.toLowerCase().replace(/[^a-z0-9_]+/g, '') || undefined : undefined;
+  const handle = normalizeHandle(raw.handle) || normalizeHandle(rawName) || normalizeHandle(displayName);
   const focus = parseFocus(raw.focus);
 
   return {
