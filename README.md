@@ -1,5 +1,8 @@
 # catatan (tigefa-notes)
 
+[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/tigefa4u/nostr/main.svg)](https://results.pre-commit.ci/latest/github/tigefa4u/nostr/main)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 Microblog Nostr satu pemilik: React 19 + MUI 7 + Vite untuk UI, Cloudflare Worker sebagai server, D1 sebagai penyimpanan event, Durable Object untuk relay WebSocket, dan R2 (produksi) atau D1 (preview) untuk media Blossom. Frontend dilayani sebagai static assets SPA dari Worker yang sama.
 
 ## Status saat ini
@@ -121,7 +124,5 @@ Seed ini hanya untuk data demo; pubkey seed tidak boleh dimasukkan ke `APP_ADMIN
 - [Lokalisasi](docs/Localization.md) — arsitektur id/en, format angka/tanggal, dan celah terjemahan.
 
 ## Lisensi
-
-[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 Dirilis di bawah [MIT + No Capture License (MITNC-1.1)](LICENSE). Hak cipta 2026 Sugeng Tigefa.
