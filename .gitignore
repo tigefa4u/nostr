@@ -11,3 +11,6 @@ uploads/
 skills-lock.json
 !/public/*.png
 !/public/*.ico
+# Global gitignore can match [Ll]ib; src/lib is source code.
+!src/lib/
+!src/lib/**

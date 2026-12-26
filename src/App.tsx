@@ -52,7 +52,7 @@ import type { MetaResponse, NoteImage } from './shared/types';
 import { createAppTheme } from './theme';
 import { LocalizationProvider, useLocalization } from './localization/LocalizationContext';
 import { RouterProvider, useRouter } from './lib/router';
-import { fetchMeta } from './lib/api';
+import { fetchGlobalProfile, fetchMeta } from './lib/api';
 import { compactNumber } from './lib/format';
 import { NostrProvider } from './lib/nostrClient';
 import { NostrAccount } from './components/NostrAccount';
@@ -395,7 +395,7 @@ function LeftRail({
               '&:hover': { bgcolor: 'action.hover' },
             }}
           >
-            <InitialAvatar name={meta.profile.name} size={38} />
+            <InitialAvatar name={meta.profile.name} size={38} src={meta.profile.picture} />
             <Box sx={{ display: { md: 'none', lg: 'block' }, minWidth: 0 }}>
               <Typography noWrap sx={{ fontWeight: 700, fontSize: '0.86rem', lineHeight: 1.3 }}>
                 {meta.profile.name}
@@ -423,7 +423,15 @@ function LeftRail({
   );
 }
 
-function MobileTopBar({ profileName, routeName }: { profileName: string; routeName: RouteName }) {
+function MobileTopBar({
+  profileName,
+  profilePicture,
+  routeName,
+}: {
+  profileName: string;
+  profilePicture?: string;
+  routeName: RouteName;
+}) {
   const { navigate } = useRouter();
   const { t } = useLocalization();
   const theme = useTheme();
@@ -467,7 +475,7 @@ function MobileTopBar({ profileName, routeName }: { profileName: string; routeNa
         onClick={() => navigate('/tigefa')}
         sx={{ ml: 0.7, p: 0, border: 0, bgcolor: 'transparent', borderRadius: '50%', cursor: 'pointer', display: 'inline-flex' }}
       >
-        <InitialAvatar name={profileName} size={31} />
+        <InitialAvatar name={profileName} size={31} src={profilePicture} />
       </Box>
     </Box>
   );
@@ -663,7 +671,7 @@ function RightRail({
 
       <Paper sx={{ ...cardSx, mb: 2.2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.3, mb: 1.4 }}>
-          <InitialAvatar name={meta.profile.name} size={44} />
+          <InitialAvatar name={meta.profile.name} size={44} src={meta.profile.picture} />
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ fontWeight: 750, fontSize: '0.95rem', lineHeight: 1.3 }}>
               {meta.profile.name}
@@ -838,17 +846,23 @@ function AppShell() {
 
   const onToast = useCallback((message: string) => setToast(message), []);
 
+  const withGlobalProfile = useCallback(async (next: MetaResponse): Promise<MetaResponse> => {
+    const patch = await fetchGlobalProfile(next.profile.pubkey).catch(() => null);
+    return patch ? { ...next, profile: { ...next.profile, ...patch } } : next;
+  }, []);
+
   const loadMeta = useCallback(async () => {
     setMetaLoading(true);
     setMetaError('');
     try {
-      setMeta(await fetchMeta());
+      const next = await fetchMeta();
+      setMeta(await withGlobalProfile(next));
     } catch (err) {
       setMetaError(err instanceof Error ? err.message : '');
     } finally {
       setMetaLoading(false);
     }
-  }, []);
+  }, [withGlobalProfile]);
 
   useEffect(() => {
     void loadMeta();
@@ -857,11 +871,12 @@ function AppShell() {
   // Segarkan statistik tanpa menampilkan layar muat.
   const refreshMeta = useCallback(() => {
     fetchMeta()
+      .then((next) => withGlobalProfile(next))
       .then(setMeta)
       .catch(() => {
         // Statistik yang sedikit tertunda tidak boleh mengganggu linimasa.
       });
-  }, []);
+  }, [withGlobalProfile]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -964,7 +979,7 @@ function AppShell() {
             pb: { xs: 'calc(72px + env(safe-area-inset-bottom))', md: 0 },
           }}
         >
-          <MobileTopBar profileName={meta.profile.name} routeName={route.name} />
+          <MobileTopBar profileName={meta.profile.name} profilePicture={meta.profile.picture} routeName={route.name} />
           {content}
         </Box>
 

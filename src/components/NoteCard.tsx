@@ -226,7 +226,7 @@ export function NoteCard({
         onClick={(event) => event.stopPropagation()}
         sx={{ flexShrink: 0, height: 'fit-content', borderRadius: '50%', display: 'inline-flex' }}
       >
-        <InitialAvatar name={note.author.name} size={focus ? 46 : 42} />
+        <InitialAvatar name={note.author.name} size={focus ? 46 : 42} src={note.author.picture} />
       </Link>
 
       <Box sx={{ minWidth: 0, flex: 1 }}>

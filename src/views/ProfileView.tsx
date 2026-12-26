@@ -3,11 +3,13 @@ import { Box, Button, IconButton, Link as MuiLink, Tab, Tabs, Tooltip, Typograph
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import CenterFocusStrongRoundedIcon from '@mui/icons-material/CenterFocusStrongRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import AlternateEmailRoundedIcon from '@mui/icons-material/AlternateEmailRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import NotesRoundedIcon from '@mui/icons-material/NotesRounded';
 import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import type { MetaResponse, NoteImage } from '../shared/types';
+import { safeHttpUrl } from '../shared/profile';
 import { InitialAvatar } from '../components/Avatar';
 import { NoteCard } from '../components/NoteCard';
 import { EmptyState, ErrorState, FeedSkeleton, PageHeader } from '../components/FeedStates';
@@ -58,6 +60,14 @@ export function ProfileView({ meta, onMetaRefresh, onToast, onOpenImages }: Prop
     { label: t('pages.profile.stat.replies'), value: meta.stats.replies },
     { label: t('pages.profile.stat.likes'), value: meta.stats.likes },
   ];
+  const banner = safeHttpUrl(meta.profile.banner);
+  const websiteUrl = safeHttpUrl(meta.profile.website) ?? 'https://tigefa.top';
+  let websiteLabel = 'tigefa.top';
+  try {
+    websiteLabel = new URL(websiteUrl).hostname.replace(/^www\./, '') || websiteLabel;
+  } catch {
+    // Fallback ke label bawaan.
+  }
 
   return (
     <>
@@ -88,60 +98,83 @@ export function ProfileView({ meta, onMetaRefresh, onToast, onOpenImages }: Prop
             position: 'relative',
             height: { xs: 132, sm: 158 },
             overflow: 'hidden',
-            background: 'linear-gradient(118deg, #143C9E 0%, #1E4ED8 52%, #3F6FEC 100%)',
+            ...(banner
+              ? { bgcolor: '#143C9E' }
+              : { background: 'linear-gradient(118deg, #143C9E 0%, #1E4ED8 52%, #3F6FEC 100%)' }),
           }}
         >
-          {/* Satu aksen besar: tanda kutip serif raksasa seperti halaman sampul buku catatan. */}
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              right: { xs: 8, sm: 26 },
-              top: { xs: -58, sm: -82 },
-              fontFamily: '"Newsreader Variable", Georgia, serif',
-              fontSize: { xs: 220, sm: 280 },
-              lineHeight: 1,
-              fontWeight: 500,
-              color: 'rgba(255,255,255,.11)',
-              userSelect: 'none',
-            }}
-          >
-            ”
-          </Box>
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 22,
-              height: 1,
-              bgcolor: 'rgba(255,255,255,.14)',
-            }}
-          />
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 46,
-              height: 1,
-              bgcolor: 'rgba(255,255,255,.09)',
-            }}
-          />
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              left: { xs: 22, sm: 32 },
-              bottom: 24,
-              width: 42,
-              height: 5,
-              borderRadius: 99,
-              bgcolor: 'secondary.main',
-            }}
-          />
+          {banner ? (
+            <>
+              <Box
+                component="img"
+                src={banner}
+                alt=""
+                sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.28) 100%)',
+                }}
+              />
+            </>
+          ) : (
+            <>
+              {/* Satu aksen besar: tanda kutip serif raksasa seperti halaman sampul buku catatan. */}
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: 'absolute',
+                  right: { xs: 8, sm: 26 },
+                  top: { xs: -58, sm: -82 },
+                  fontFamily: '"Newsreader Variable", Georgia, serif',
+                  fontSize: { xs: 220, sm: 280 },
+                  lineHeight: 1,
+                  fontWeight: 500,
+                  color: 'rgba(255,255,255,.11)',
+                  userSelect: 'none',
+                }}
+              >
+                ”
+              </Box>
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 22,
+                  height: 1,
+                  bgcolor: 'rgba(255,255,255,.14)',
+                }}
+              />
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 46,
+                  height: 1,
+                  bgcolor: 'rgba(255,255,255,.09)',
+                }}
+              />
+              <Box
+                aria-hidden="true"
+                sx={{
+                  position: 'absolute',
+                  left: { xs: 22, sm: 32 },
+                  bottom: 24,
+                  width: 42,
+                  height: 5,
+                  borderRadius: 99,
+                  bgcolor: 'secondary.main',
+                }}
+              />
+            </>
+          )}
         </Box>
 
         <Box sx={{ px: { xs: 2.25, sm: 3 }, pb: 2.4, position: 'relative' }}>
@@ -165,7 +198,7 @@ export function ProfileView({ meta, onMetaRefresh, onToast, onOpenImages }: Prop
                 display: 'inline-flex',
               }}
             >
-              <InitialAvatar name={meta.profile.name} size={82} />
+              <InitialAvatar name={meta.profile.name} size={82} src={meta.profile.picture} />
             </Box>
             <Tooltip title={t('pages.profile.share')}>
               <IconButton
@@ -209,18 +242,28 @@ export function ProfileView({ meta, onMetaRefresh, onToast, onOpenImages }: Prop
           ) : null}
 
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mt: 1.4, color: 'text.secondary' }}>
-            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.55 }}>
-              <LocationOnOutlinedIcon sx={{ fontSize: 18 }} />
-              <Typography sx={{ fontSize: '0.83rem' }}>{meta.profile.location}</Typography>
-            </Box>
+            {meta.profile.location.trim() ? (
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.55 }}>
+                <LocationOnOutlinedIcon sx={{ fontSize: 18 }} />
+                <Typography sx={{ fontSize: '0.83rem' }}>{meta.profile.location}</Typography>
+              </Box>
+            ) : null}
             <MuiLink
-              href="https://tigefa.top"
+              href={websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               underline="hover"
               sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.55, color: 'primary.main', fontSize: '0.83rem', fontWeight: 600 }}
             >
               <LinkRoundedIcon sx={{ fontSize: 18 }} />
-              tigefa.top
+              {websiteLabel}
             </MuiLink>
+            {meta.profile.nip05 ? (
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.55 }}>
+                <AlternateEmailRoundedIcon sx={{ fontSize: 18 }} />
+                <Typography sx={{ fontSize: '0.83rem' }}>{meta.profile.nip05}</Typography>
+              </Box>
+            ) : null}
           </Box>
 
           <Box sx={{ display: 'flex', gap: { xs: 2.6, sm: 3.4 }, mt: 2, pt: 1.8, borderTop: '1px solid', borderColor: 'divider' }}>

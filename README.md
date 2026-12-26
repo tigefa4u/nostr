@@ -7,7 +7,7 @@ Microblog Nostr satu pemilik: React 19 + MUI 7 + Vite untuk UI, Cloudflare Worke
 
 ## Status saat ini
 
-- **Baca publik:** feed, thread, profil, pencarian, dan bookmark dibaca langsung dari relay Nostr same-origin (`/relay`, alias `/nostr`) lewat WebSocket `REQ`; tidak ada REST feed.
+- **Baca publik:** feed, thread, pencarian, dan bookmark dibaca langsung dari relay Nostr same-origin (`/relay`, alias `/nostr`) lewat WebSocket `REQ`; tidak ada REST feed. Metadata kind 0 untuk profil utama dan penulis catatan juga diambil dari relay publik pada daftar NIP-05 (`relay.primal.net`, `gitnostr.com`, `relay.ngit.dev`, `index.ngit.dev`, `relay.ditto.pub`) lalu digabung dengan fallback relay lokal/env.
 - **Tulis khusus admin:** login dengan nsec (disimpan di `localStorage`) atau ekstensi NIP-07, lalu event ditandatangani dan dikirim lewat NIP-42 `AUTH`. Pubkey harus terdaftar di `APP_ADMIN_NPUBS`.
 - **Data awal:** D1 diinisialisasi otomatis; jika tabel event kosong dan `SEED_DEMO=true`, Worker mengisi profil dan catatan demo bertanda tangan dari seed key deterministik. `SEED_DEMO` aktif di konfigurasi lokal/preview dan `false` di produksi. Profil publik `/api/meta`, NIP-05, dan NIP-11 memakai pubkey admin; seed author hanya dipakai untuk event demo (lihat `docs/Relay.md`).
 - **Konten:** catatan Markdown GFM, unggah gambar Blossom (maks. 4 gambar per catatan, 5 MB per gambar), pratinjau tautan, konversi mata uang `$IDR` (kurs Frankfurter), balasan/thread, suka, bookmark NIP-51, fokus topik lokal, arsip ZIP, dasbor status, tema terang/gelap/sistem, dan bahasa UI Indonesia/Inggris.
@@ -105,13 +105,13 @@ Data demo (catatan, balasan, reaksi, dan kind 0 pendukung tampilan feed) tetap d
 npub1h9uejw344sdtf2thpmpa3hs3rnxpdl8v9tjqvd78hwhqhk8nr6js75p2w7
 ```
 
-Seed ini hanya untuk data demo lokal/preview (`SEED_DEMO=true`); produksi memakai `SEED_DEMO=false` dan tidak mengisi ulang seed saat event kosong. Pubkey seed tidak boleh dimasukkan ke `APP_ADMIN_NPUBS`. Profil `/api/meta` membaca event kind 0 milik pubkey admin jika sudah ada; selama belum ada, nilainya berasal dari variabel `APP_AUTHOR_*`.
+Seed ini hanya untuk data demo lokal/preview (`SEED_DEMO=true`); produksi memakai `SEED_DEMO=false` dan tidak mengisi ulang seed saat event kosong. Pubkey seed tidak boleh dimasukkan ke `APP_ADMIN_NPUBS`. Profil `/api/meta` membaca event kind 0 milik pubkey admin (`display_name`, `name`, `about`, `picture`, `banner`, `website`, `nip05`) dan mempertahankan fallback `APP_AUTHOR_*` untuk field yang tidak tersedia. Klien juga mengambil kind 0 terbaru dari relay publik NIP-05 untuk profil dan metadata penulis catatan; selama belum ada, nilainya berasal dari variabel `APP_AUTHOR_*`.
 
 ## Batasan yang diketahui saat ini
 
 - Tidak ada test suite otomatis.
 - Hanya satu admin/penulis; belum ada UI ubah profil, hapus catatan, atau hapus media Blossom (endpoint `DELETE /blossom/<sha256>` sudah ada).
-- Relay tidak melakukan federasi keluar, tidak mengiklankan NIP-65, dan tidak mendukung autentikasi baca. Semua `REQ` publik.
+- Relay tidak melakukan federasi keluar/masuk, tidak mengiklankan NIP-65, dan tidak mendukung autentikasi baca. Semua `REQ` publik. Klien hanya membaca event kind 0 metadata dari relay publik pada daftar NIP-05; catatan dan interaksi tetap memakai relay same-origin.
 - `npm run archive` rusak karena `scripts/make-archive.mjs` tidak ada di checkout.
 - Ekspor arsip hanya memaketkan URL gambar relatif `/blossom/...` atau `/media/...`; unggahan Blossom saat ini mengembalikan URL absolut sehingga gambar tersebut belum ikut masuk ZIP.
 - Error klien tertentu, respons API/NIP-11, dan ekspor masih berbahasa Indonesia meskipun UI sudah id/en.

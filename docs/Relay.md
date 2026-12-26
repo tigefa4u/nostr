@@ -117,7 +117,7 @@ Semua tag satu huruf serta tag `expiration` diindeks ke tabel `nostr_tags`; quer
 - Subscription disimpan per koneksi (maksimal 100) dan dipulihkan dari attachment saat hibernation.
 - `REQ` dengan `subid` yang sama mengganti subscription lama.
 - Broadcast dilakukan setelah event tersimpan: setiap socket yang punya subscription cocok menerima `["EVENT", subid, event]`. Ephemeral juga dibroadcast tanpa disimpan. Event kedaluwarsa tidak dibroadcast.
-- Tidak ada pengiriman event ke relay eksternal.
+- Tidak ada pengiriman event ke relay eksternal. Klien hanya membaca event kind 0 metadata dari daftar relay publik NIP-05 (lihat bagian bawah); relay DO tidak melakukan koneksi keluar.
 
 ## Statistik relay
 
@@ -144,7 +144,7 @@ Semua tag satu huruf serta tag `expiration` diindeks ke tabel `nostr_tags`; quer
 - Query `name` tidak memfilter respons; semua nama dikembalikan seperti di `tigefa.dev`. `relays` memakai daftar relay publik yang sama dengan `tigefa.dev`, bukan relay aplikasi ini.
 - CORS `*` (methods `GET, HEAD, OPTIONS`, allow-headers `*`) dan `Cache-Control: public, max-age=0, must-revalidate`; `OPTIONS` 204. Rute ini tidak memakai wrapper header keamanan Worker.
 
-## Discovery dari klien
+## Discovery dan metadata dari klien
 
 Saat login, `src/lib/nostrClient.tsx` menandatangani dan mengirim event daftar berikut **hanya ke relay aplikasi** (bukan ke relay eksternal):
 
@@ -152,13 +152,15 @@ Saat login, `src/lib/nostrClient.tsx` menandatangani dan mengirim event daftar b
 - kind `10003` (bookmark) dikelola saat pengguna menyimpan catatan;
 - kind `10063` dengan tag `server` untuk host Blossom aplikasi.
 
-Event daftar ini mengikuti aturan replaceable relay. Tidak ada klien NIP-65 untuk relay eksternal, jadi daftar tersebut tidak dipakai untuk membaca dari relay lain.
+Event daftar ini mengikuti aturan replaceable relay. Tidak ada klien NIP-65 untuk relay eksternal, jadi daftar tersebut tidak dipakai untuk membaca event kind 1 dari relay lain.
+
+Klien membaca event kind 0 untuk profil utama (`/api/meta`) dan metadata penulis catatan dari daftar relay publik NIP-05 di atas lewat WebSocket `REQ` (`src/shared/relays.ts`, `src/lib/nostrData.ts`). Event dari relay publik diverifikasi hash dan tanda tangan Schnorr-nya, dipilih yang terbaru, lalu di-cache per pubkey selama 5 menit. Metadata global (nama tampilan, handle, bio, lokasi, fokus, NIP-05, gambar profil, banner, situs web) diutamakan untuk tampilan; relay lokal dan fallback `/api/meta`/env tetap menjadi cadangan bila relay publik tidak tersedia. Tidak ada event selain kind 0 yang dibaca dari relay publik.
 
 ## Batasan relay saat ini
 
 - Hanya satu penulis/admin yang dapat menulis; tidak ada multi-pengguna, moderasi, atau allowlist baca.
-- Tidak ada federasi keluar/masuk, NIP-65 outbound, NIP-46 remote signer, atau mining PoW.
+- Tidak ada federasi tulis keluar/masuk, NIP-65 outbound, NIP-46 remote signer, atau mining PoW. Relay DO tidak membuka koneksi ke relay lain; satu-satunya akses keluar adalah pembacaan kind 0 oleh klien dari daftar NIP-05.
 - Tidak ada rate limit per koneksi untuk event tertulis selain pemeriksaan auth/validasi; batas subscription dan ukuran pesan adalah penjaga utama.
 - `auth_required` di NIP-11 tetap `false` meskipun semua tulisan wajib AUTH.
 - Tidak ada test suite otomatis; verifikasi protokol dilakukan manual/curl/WebSocket.
-- Profil kind 0 tidak memiliki API/UI edit; fallback profil `/api/meta`, NIP-05, dan NIP-11 memakai pubkey admin, sedangkan event demo tetap memakai pubkey seed.
+- Profil kind 0 tidak memiliki API/UI edit; metadata kind 0 dibaca dari relay publik (fallback D1/env), NIP-05 dan NIP-11 memakai pubkey admin, sedangkan event demo tetap memakai pubkey seed.

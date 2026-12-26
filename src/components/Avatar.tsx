@@ -4,6 +4,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 interface Props {
   name: string;
   size?: number;
+  src?: string;
 }
 
 function initials(name: string): string {
@@ -13,12 +14,14 @@ function initials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** Avatar huruf dengan latar kobalt lembut; tidak memuat berkas eksternal. */
-export function InitialAvatar({ name, size = 42 }: Props) {
+/** Avatar gambar Nostr dengan fallback huruf; tanpa gambar eksternal memakai inisial. */
+export function InitialAvatar({ name, size = 42, src }: Props) {
   const theme = useTheme();
   return (
     <Avatar
       aria-label={name}
+      src={src || undefined}
+      imgProps={{ loading: 'lazy', referrerPolicy: 'no-referrer' }}
       sx={{
         width: size,
         height: size,

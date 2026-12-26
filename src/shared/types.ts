@@ -40,6 +40,7 @@ export interface Note {
     name: string;
     handle: string;
     pubkey: string;
+    picture?: string;
   };
 }
 
@@ -69,6 +70,9 @@ export interface MetaResponse {
     focus: string;
     pubkey: string;
     nip05?: string;
+    picture?: string;
+    banner?: string;
+    website?: string;
   };
   stats: {
     notes: number;

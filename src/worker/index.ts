@@ -6,6 +6,8 @@ import { buildSeedStatements, getSeedPubkey } from './seed';
 import { getAdminPubkeys, isAdminPubkey } from './admins';
 import { validateEvent, type NostrEvent } from './nostr';
 import { fetchLinkPreview, LinkPreviewError, normalizePreviewUrl } from './linkPreview';
+import { PUBLIC_RELAYS } from '../shared/relays';
+import { parseKind0Content } from '../shared/profile';
 import {
   MAX_IMAGE_BYTES,
   type ApiError,
@@ -41,6 +43,9 @@ interface Profile {
   focus: string;
   pubkey: string;
   nip05: string;
+  picture?: string;
+  banner?: string;
+  website?: string;
 }
 
 interface EventRow {
@@ -887,25 +892,21 @@ async function handleMeta(env: Env, url: URL): Promise<Response> {
     .bind(fallback.pubkey)
     .first<{ content: string }>();
   if (kind0) {
-    try {
-      const data = JSON.parse(kind0.content) as Record<string, unknown>;
-      const handle = typeof data.handle === 'string' ? data.handle : fallback.handle;
+    const parsed = parseKind0Content(kind0.content);
+    if (parsed) {
+      const handle = parsed.handle || fallback.handle;
       profile = {
         ...fallback,
-        name: typeof data.name === 'string' ? data.name : typeof data.display_name === 'string' ? data.display_name : fallback.name,
+        name: parsed.name || fallback.name,
         handle,
-        bio: typeof data.about === 'string' ? data.about : fallback.bio,
-        location: typeof data.location === 'string' ? data.location : fallback.location,
-        focus:
-          typeof data.focus === 'string'
-            ? data.focus.trim()
-            : Array.isArray(data.focus)
-              ? data.focus.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean).join(', ')
-              : fallback.focus,
-        nip05: `${handle}@${host}`,
+        bio: parsed.bio || fallback.bio,
+        location: parsed.location || fallback.location,
+        focus: parsed.focus || fallback.focus,
+        nip05: parsed.nip05 || `${handle}@${host}`,
+        ...(parsed.picture ? { picture: parsed.picture } : {}),
+        ...(parsed.banner ? { banner: parsed.banner } : {}),
+        ...(parsed.website ? { website: parsed.website } : {}),
       };
-    } catch {
-      // Profil rusak: pakai nilai env.
     }
   }
 
@@ -1255,14 +1256,6 @@ function primaryPubkey(env: Env): string {
   return getAdminPubkeys(env)[0] ?? getSeedPubkey();
 }
 
-const NIP05_RELAYS = [
-  'wss://relay.primal.net',
-  'wss://gitnostr.com',
-  'wss://relay.ngit.dev',
-  'wss://index.ngit.dev',
-  'wss://relay.ditto.pub',
-];
-
 /** GET/HEAD `/.well-known/nostr.json` (NIP-05), same payload as tigefa.dev. */
 function handleNip05(request: Request, env: Env): Response {
   if (request.method === 'OPTIONS') {
@@ -1274,7 +1267,7 @@ function handleNip05(request: Request, env: Env): Response {
   const nameLines = names
     .map((name) => `    ${JSON.stringify(name)}: ${JSON.stringify(pubkey)}`)
     .join(',\n');
-  const relayList = NIP05_RELAYS.map((relay) => JSON.stringify(relay)).join(', ');
+  const relayList = PUBLIC_RELAYS.map((relay) => JSON.stringify(relay)).join(', ');
   const body = `{\n  "names": {\n${nameLines}\n  },\n  "relays": {\n    ${JSON.stringify(pubkey)}: [ ${relayList} ]\n  }\n}\n`;
   return new Response(request.method === 'HEAD' ? null : body, {
     status: 200,
