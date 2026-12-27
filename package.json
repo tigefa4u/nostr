@@ -5,8 +5,8 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "vite build && wrangler dev",
-    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "build": "node scripts/make-archive.mjs && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
     "check": "tsc --noEmit",

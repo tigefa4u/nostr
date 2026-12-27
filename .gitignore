@@ -9,8 +9,12 @@ dist
 .freebuff/
 uploads/
 skills-lock.json
+public/notes.zip
 !/public/*.png
 !/public/*.ico
 # Global gitignore can match [Ll]ib; src/lib is source code.
 !src/lib/
 !src/lib/**
+# Global gitignore can match [Ss]cripts; scripts/ is source code.
+!scripts/
+!scripts/**

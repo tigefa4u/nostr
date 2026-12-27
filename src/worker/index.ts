@@ -1305,6 +1305,35 @@ function imetaUrls(event: NostrEvent): string[] {
   return urls;
 }
 
+/** Petakan URL media relatif atau absolut ke key storage dan path file arsip. */
+function exportMediaTarget(rawUrl: string): { key: string; relativeFile: string } | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl, 'https://export.invalid');
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  const path = parsed.pathname;
+  if (path.startsWith('/media/')) {
+    let key: string;
+    try {
+      key = decodeURIComponent(path.slice('/media/'.length));
+    } catch {
+      return null;
+    }
+    if (!MEDIA_KEY_RE.test(key)) return null;
+    return { key, relativeFile: key.replace(/^notes\//, 'media/') };
+  }
+  if (path.startsWith('/blossom/')) {
+    const segment = path.slice('/blossom/'.length).split('/')[0] ?? '';
+    const hash = segment.split('.')[0];
+    if (!BLOB_HASH_RE.test(hash)) return null;
+    return { key: `blossom/${hash}`, relativeFile: `media/blossom/${hash}` };
+  }
+  return null;
+}
+
 function buildMarkdown(events: NostrEvent[], exportedAt: number): string {
   const lines: string[] = [
     '# Arsip event Nostr catatan',
@@ -1373,7 +1402,8 @@ async function handleExport(env: Env): Promise<Response> {
     const seenTags = new Set<string>();
     for (const tag of event.tags) {
       const [name, value] = tag;
-      if (typeof name !== 'string' || typeof value !== 'string' || !/^[a-zA-Z]$/.test(name)) continue;
+      if (typeof name !== 'string' || typeof value !== 'string') continue;
+      if (!/^[a-zA-Z]$/.test(name) && name !== 'expiration') continue;
       const dedupe = `${name}\u0000${value}`;
       if (seenTags.has(dedupe)) continue;
       seenTags.add(dedupe);
@@ -1387,24 +1417,9 @@ async function handleExport(env: Env): Promise<Response> {
     }
 
     for (const url of imetaUrls(event)) {
-      let key: string;
-      let relativeFile: string;
-      if (url.startsWith('/media/')) {
-        try {
-          key = decodeURIComponent(url.slice('/media/'.length));
-        } catch {
-          continue;
-        }
-        if (!MEDIA_KEY_RE.test(key)) continue;
-        relativeFile = key.replace(/^notes\//, 'media/');
-      } else if (url.startsWith('/blossom/')) {
-        const hash = url.slice('/blossom/'.length).split('.')[0];
-        if (!BLOB_HASH_RE.test(hash)) continue;
-        key = `blossom/${hash}`;
-        relativeFile = `media/${key}`;
-      } else {
-        continue;
-      }
+      const target = exportMediaTarget(url);
+      if (!target) continue;
+      const { key, relativeFile } = target;
       if (entries[relativeFile]) continue;
       let bytes: Uint8Array | null = null;
       if (env.MEDIA) {

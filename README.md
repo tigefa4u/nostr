@@ -10,10 +10,10 @@ Microblog Nostr satu pemilik: React 19 + MUI 7 + Vite untuk UI, Cloudflare Worke
 - **Baca publik:** feed, thread, pencarian, dan bookmark dibaca langsung dari relay Nostr same-origin (`/relay`, alias `/nostr`) lewat WebSocket `REQ`; tidak ada REST feed. Metadata kind 0 untuk profil utama dan penulis catatan juga diambil dari relay publik pada daftar NIP-05 (`relay.primal.net`, `gitnostr.com`, `relay.ngit.dev`, `index.ngit.dev`, `relay.ditto.pub`) lalu digabung dengan fallback relay lokal/env.
 - **Tulis khusus admin:** login dengan nsec (disimpan di `localStorage`) atau ekstensi NIP-07, lalu event ditandatangani dan dikirim lewat NIP-42 `AUTH`. Pubkey harus terdaftar di `APP_ADMIN_NPUBS`.
 - **Data awal:** D1 diinisialisasi otomatis; jika tabel event kosong dan `SEED_DEMO=true`, Worker mengisi profil dan catatan demo bertanda tangan dari seed key deterministik. `SEED_DEMO` aktif di konfigurasi lokal/preview dan `false` di produksi. Profil publik `/api/meta`, NIP-05, dan NIP-11 memakai pubkey admin; seed author hanya dipakai untuk event demo (lihat `docs/Relay.md`).
-- **Konten:** catatan Markdown GFM, unggah gambar Blossom (maks. 4 gambar per catatan, 5 MB per gambar), pratinjau tautan, konversi mata uang `$IDR` (kurs Frankfurter), balasan/thread, suka, bookmark NIP-51, fokus topik lokal, arsip ZIP, dasbor status, tema terang/gelap/sistem, dan bahasa UI Indonesia/Inggris.
+- **Konten:** catatan Markdown GFM, unggah gambar Blossom (maks. 4 gambar per catatan, 5 MB per gambar), pratinjau tautan, konversi mata uang `$IDR` (kurs Frankfurter), balasan/thread, suka, bookmark NIP-51, fokus topik lokal, arsip ZIP event+media, arsip kode sumber (`notes.zip`) untuk Omarchy, dasbor status, tema terang/gelap/sistem, dan bahasa UI Indonesia/Inggris.
 - **Media:** rute Blossom `/blossom/*` dengan autentikasi BUD-11; rute lama `/media/*` masih dilayani untuk kompatibilitas.
 - **UI bilingual, bukan seluruh stack:** pesan UI punya paritas kunci `id`/`en` (397 kunci per bahasa), tetapi sebagian error klien, error/API Worker, NIP-11, dan teks ekspor masih berbahasa Indonesia.
-- **Test parser terbatas:** `npm test` menjalankan unit test parser metadata kind 0 dan topik fokus; verifikasi statis memakai `npm run check` dan build memakai `npm run build`.
+- **Test terbatas:** `npm test` menjalankan unit test parser metadata kind 0/topik fokus serta smoke test generator arsip kode sumber; verifikasi statis memakai `npm run check` dan build memakai `npm run build`.
 
 ## Fitur dan rute UI
 
@@ -54,18 +54,18 @@ npm install
 npm run dev
 ```
 
-`npm run dev` menjalankan `vite build` lalu `wrangler dev` dengan konfigurasi utama (`wrangler.jsonc`): D1 lokal dan **tanpa binding R2**, sehingga unggahan Blossom disimpan ke tabel D1 `media_blobs`. Buka URL yang dicetak Wrangler; panggil `/api/meta` atau buka aplikasi sekali untuk memicu pembuatan skema dan seed demo.
+`npm run dev` menjalankan `npm run build` (arsip kode sumber + `vite build`) lalu `wrangler dev` dengan konfigurasi utama (`wrangler.jsonc`): D1 lokal dan **tanpa binding R2**, sehingga unggahan Blossom disimpan ke tabel D1 `media_blobs`. Buka URL yang dicetak Wrangler; panggil `/api/meta` atau buka aplikasi sekali untuk memicu pembuatan skema dan seed demo.
 
 Script lain:
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm test` | Unit test parser metadata kind 0 dan topik fokus (`node --test`) |
+| `npm test` | Unit test parser metadata kind 0, topik fokus, dan arsip kode sumber (`node --test`) |
 | `npm run check` | TypeScript `tsc --noEmit` |
-| `npm run build` | Build Vite ke `dist/` |
+| `npm run build` | Buat ulang `public/notes.zip` lalu build Vite ke `dist/` |
 | `npm run preview` | `vite preview` untuk hasil build |
 | `npm run deploy` | `npm run build && wrangler deploy` (tanpa `--env production`) |
-| `npm run archive` | Saat ini gagal: menunjuk `scripts/make-archive.mjs` yang tidak ada di checkout |
+| `npm run archive` | Membuat `public/notes.zip` (arsip kode sumber); juga dijalankan otomatis oleh `npm run build` |
 
 ## Konfigurasi
 
@@ -110,11 +110,9 @@ Seed ini hanya untuk data demo lokal/preview (`SEED_DEMO=true`); produksi memaka
 
 ## Batasan yang diketahui saat ini
 
-- Cakupan test otomatis masih terbatas pada parser metadata kind 0 dan topik fokus.
+- Cakupan test otomatis masih terbatas pada parser metadata kind 0/topik fokus dan smoke test arsip kode sumber.
 - Hanya satu admin/penulis; belum ada UI ubah profil, hapus catatan, atau hapus media Blossom (endpoint `DELETE /blossom/<sha256>` sudah ada).
 - Relay tidak melakukan federasi keluar/masuk, tidak mengiklankan NIP-65, dan tidak mendukung autentikasi baca. Semua `REQ` publik. Klien hanya membaca event kind 0 metadata dari relay publik pada daftar NIP-05; catatan dan interaksi tetap memakai relay same-origin.
-- `npm run archive` rusak karena `scripts/make-archive.mjs` tidak ada di checkout.
-- Ekspor arsip hanya memaketkan URL gambar relatif `/blossom/...` atau `/media/...`; unggahan Blossom saat ini mengembalikan URL absolut sehingga gambar tersebut belum ikut masuk ZIP.
 - Error klien tertentu, respons API/NIP-11, dan ekspor masih berbahasa Indonesia meskipun UI sudah id/en.
 - Preview lokal/deploy default tidak punya R2; blob disimpan base64 di D1.
 

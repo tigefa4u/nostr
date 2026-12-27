@@ -120,7 +120,7 @@ Semua respons Blossom memakai:
 - Composer menerima gambar lewat paste, drag/drop, atau pemilih file; maksimal **4 gambar per catatan**, masing-masing **5 MB**, tipe `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/avif`. File yang melebihi kuota ruang diabaikan sambil menampilkan pesan; tipe tidak didukung dan ukuran > 5 MB ditolak dengan pesan composer, sedangkan file kosong diabaikan tanpa pesan.
 - Sebelum unggah, klien menghitung SHA-256 (Web Crypto), menandatangani event Blossom, lalu `PUT /blossom/upload`. Respons `url`, `type`, dan `size` dipakai untuk menyusun tag NIP-92 `imeta` pada event kind 1 (`url`, `m`, `x`, `size`, ditambah `alt`/`dim` bila tersedia dari file).
 - Markdown catatan menampilkan `imeta` sebagai gambar/lightbox; URL absolut dari server tetap ditampilkan.
-- Ekspor arsip (`/api/export`) memasukkan gambar hanya untuk tag `imeta` yang URL-nya relatif diawali `/blossom/` atau `/media/` dan ada di storage. Karena respons unggah saat ini memberi URL **absolut**, gambar yang diunggah lewat alur sekarang belum ikut dipaketkan ke ZIP — ini keterbatasan kode saat ini.
+- Ekspor arsip (`/api/export`) memasukkan gambar dari tag `imeta` yang URL-nya relatif maupun absolut dengan path `/blossom/...` atau `/media/...`, selama blob-nya ada di storage. Ekspor juga menyalin indeks tag `expiration` ke `data/notes.sql`.
 
 ## Batasan Blossom saat ini
 
