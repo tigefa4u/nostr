@@ -9,7 +9,7 @@ import { fetchLinkPreview, LinkPreviewError, normalizePreviewUrl } from './linkP
 import { PUBLIC_RELAYS } from '../shared/relays';
 import { parseKind0Content } from '../shared/profile';
 import {
-  MAX_IMAGE_BYTES,
+  MAX_MEDIA_BYTES,
   type ApiError,
   type DashboardDailyPoint,
   type DashboardMediaItem,
@@ -61,13 +61,20 @@ interface EventRow {
 
 const MEDIA_KEY_RE = /^notes\/[a-zA-Z0-9-]+\/[a-zA-Z0-9-]+\.(?:jpg|png|webp|gif|avif)$/;
 const BLOB_HASH_RE = /^[0-9a-f]{64}$/;
-const BLOB_PATH_RE = /^([0-9a-f]{64})(?:\.(?:jpg|png|webp|gif|avif))?$/;
-const IMAGE_TYPES: Record<string, { mime: string; ext: string }> = {
+const BLOB_PATH_RE = /^([0-9a-f]{64})(?:\.(?:jpg|png|webp|gif|avif|mp4))?$/;
+const MEDIA_TYPES: Record<string, { mime: string; ext: string }> = {
   jpeg: { mime: 'image/jpeg', ext: 'jpg' },
   png: { mime: 'image/png', ext: 'png' },
   webp: { mime: 'image/webp', ext: 'webp' },
   gif: { mime: 'image/gif', ext: 'gif' },
   avif: { mime: 'image/avif', ext: 'avif' },
+  mp4: { mime: 'video/mp4', ext: 'mp4' },
+};
+// Major brand ISO BMFF yang menandakan video MP4 (bukan M4A audio atau AVIF).
+const MP4_BRANDS: Record<string, true> = {
+  isom: true, iso2: true, iso3: true, iso4: true, iso5: true, iso6: true,
+  mp41: true, mp42: true, avc1: true, 'M4V ': true, M4VH: true, M4VP: true,
+  'f4v ': true, dash: true, msnv: true, mmp4: true,
 };
 
 const NIP11_HEADERS: Record<string, string> = {
@@ -126,7 +133,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
   'Content-Security-Policy':
-    "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 
 let databaseReady: Promise<void> | null = null;
@@ -187,20 +194,21 @@ function startsWithBytes(bytes: Uint8Array, signature: number[], offset = 0): bo
   return signature.every((byte, index) => bytes[offset + index] === byte);
 }
 
-/** Kenali format gambar dari magic bytes, bukan dari nama atau header klien. */
-function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
-  if (startsWithBytes(bytes, [0xff, 0xd8, 0xff])) return IMAGE_TYPES.jpeg;
-  if (startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return IMAGE_TYPES.png;
-  if (startsWithBytes(bytes, [0x47, 0x49, 0x46, 0x38])) return IMAGE_TYPES.gif;
+/** Kenali format media dari magic bytes, bukan dari nama atau header klien. */
+function sniffMedia(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (startsWithBytes(bytes, [0xff, 0xd8, 0xff])) return MEDIA_TYPES.jpeg;
+  if (startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return MEDIA_TYPES.png;
+  if (startsWithBytes(bytes, [0x47, 0x49, 0x46, 0x38])) return MEDIA_TYPES.gif;
   if (
     startsWithBytes(bytes, [0x52, 0x49, 0x46, 0x46]) &&
     startsWithBytes(bytes, [0x57, 0x45, 0x42, 0x50], 8)
   ) {
-    return IMAGE_TYPES.webp;
+    return MEDIA_TYPES.webp;
   }
   if (startsWithBytes(bytes, [0x66, 0x74, 0x79, 0x70], 4)) {
     const brand = String.fromCharCode(...bytes.subarray(8, 12));
-    if (brand === 'avif' || brand === 'avis') return IMAGE_TYPES.avif;
+    if (brand === 'avif' || brand === 'avis') return MEDIA_TYPES.avif;
+    if (MP4_BRANDS[brand]) return MEDIA_TYPES.mp4;
   }
   return null;
 }
@@ -358,14 +366,14 @@ async function blobExists(env: Env, key: string): Promise<boolean> {
   return row !== null;
 }
 
-/** PUT /blossom/upload (BUD-02): gambar content-addressed dengan auth kind 24242. */
+/** PUT /blossom/upload (BUD-02): media content-addressed dengan auth kind 24242. */
 async function handleBlossomUpload(request: Request, env: Env, url: URL): Promise<Response> {
   const limited = await enforceRateLimit(env, request, 'blossom-upload', 60, 10 * 60_000);
   if (limited) return withBlossomHeaders(limited);
 
   const declaredLength = Number(request.headers.get('content-length') || '0');
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_IMAGE_BYTES) {
-    return blossomError(413, 'payload_too_large', 'Image exceeds the 5 MB limit.');
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_MEDIA_BYTES) {
+    return blossomError(413, 'payload_too_large', 'Media exceeds the 10 MB limit.');
   }
 
   let bytes: Uint8Array;
@@ -375,8 +383,8 @@ async function handleBlossomUpload(request: Request, env: Env, url: URL): Promis
     return blossomError(400, 'invalid_body', 'Could not read request body.');
   }
   if (bytes.length === 0) return blossomError(400, 'empty_body', 'Request body is empty.');
-  if (bytes.length > MAX_IMAGE_BYTES) {
-    return blossomError(413, 'payload_too_large', 'Image exceeds the 5 MB limit.');
+  if (bytes.length > MAX_MEDIA_BYTES) {
+    return blossomError(413, 'payload_too_large', 'Media exceeds the 10 MB limit.');
   }
 
   const hash = bytesToHex(sha256(bytes));
@@ -388,9 +396,9 @@ async function handleBlossomUpload(request: Request, env: Env, url: URL): Promis
     return blossomError(400, 'hash_mismatch', 'X-SHA-256 header does not match the uploaded body.');
   }
 
-  const sniffed = sniffImage(bytes);
+  const sniffed = sniffMedia(bytes);
   if (!sniffed) {
-    return blossomError(415, 'unsupported_media_type', 'Media must be JPEG, PNG, WebP, GIF, or AVIF.');
+    return blossomError(415, 'unsupported_media_type', 'Media must be JPEG, PNG, WebP, GIF, AVIF, or MP4.');
   }
 
   const key = `blossom/${hash}`;
@@ -460,38 +468,55 @@ async function handleBlossomBlob(request: Request, env: Env, segment: string): P
   if (!match) return blossomError(404, 'not_found', 'Blob not found.');
   const hash = match[1];
   const key = `blossom/${hash}`;
+  const rangeHeader = request.headers.get('range');
 
-  let mime = '';
-  let etag = `"${hash}"`;
-  let bytes: Uint8Array | null = null;
+  const blobHeaders = (mime: string, etag: string): Headers =>
+    new Headers({
+      ...BLOSSOM_HEADERS,
+      'Content-Type': mime,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      ETag: etag,
+    });
+
   if (env.MEDIA) {
+    if (rangeHeader) {
+      const head = await env.MEDIA.head(key);
+      if (!head) return blossomError(404, 'not_found', 'Blob not found.');
+      const total = head.size;
+      const headers = blobHeaders(head.httpMetadata?.contentType || 'application/octet-stream', head.httpEtag);
+      const range = parseByteRange(rangeHeader, total);
+      if (range === 'invalid' || range === null) {
+        headers.set('Content-Range', `bytes */${total}`);
+        return new Response(null, { status: 416, headers });
+      }
+      const length = range.end - range.start + 1;
+      headers.set('Content-Range', `bytes ${range.start}-${range.end}/${total}`);
+      headers.set('Content-Length', String(length));
+      if (request.method === 'HEAD') return new Response(null, { status: 206, headers });
+      const object = await env.MEDIA.get(key, { range: { offset: range.start, length } });
+      if (!object) return blossomError(404, 'not_found', 'Blob not found.');
+      return new Response(object.body, { status: 206, headers });
+    }
+
     const object = await env.MEDIA.get(key);
     if (!object) return blossomError(404, 'not_found', 'Blob not found.');
-    mime = object.httpMetadata?.contentType || 'application/octet-stream';
-    etag = object.httpEtag;
-    bytes = new Uint8Array(await object.arrayBuffer());
-  } else {
-    const row = await env.DB.prepare('SELECT mime, data FROM media_blobs WHERE key = ?')
-      .bind(key)
-      .first<{ mime: string; data: string }>();
-    if (!row) return blossomError(404, 'not_found', 'Blob not found.');
-    mime = row.mime;
-    bytes = base64ToBytes(row.data);
+    const headers = blobHeaders(object.httpMetadata?.contentType || 'application/octet-stream', object.httpEtag);
+    headers.set('Content-Length', String(object.size));
+    return new Response(request.method === 'HEAD' ? null : object.body, { status: 200, headers });
   }
 
+  const row = await env.DB.prepare('SELECT mime, data FROM media_blobs WHERE key = ?')
+    .bind(key)
+    .first<{ mime: string; data: string }>();
+  if (!row) return blossomError(404, 'not_found', 'Blob not found.');
+  const bytes = base64ToBytes(row.data);
   const total = bytes.length;
-  const headers = new Headers({
-    ...BLOSSOM_HEADERS,
-    'Content-Type': mime,
-    'Accept-Ranges': 'bytes',
-    'Cache-Control': 'public, max-age=31536000, immutable',
-    'X-Content-Type-Options': 'nosniff',
-    ETag: etag,
-  });
+  const headers = blobHeaders(row.mime, `"${hash}"`);
 
   let status = 200;
   let payload: Uint8Array | null = bytes;
-  const rangeHeader = request.headers.get('range');
   if (rangeHeader) {
     const range = parseByteRange(rangeHeader, total);
     if (range === 'invalid') {

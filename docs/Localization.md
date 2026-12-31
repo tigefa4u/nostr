@@ -39,10 +39,10 @@ t('shell.language.tooltip', { current: 'Indonesia' });
 | --- | ---: | ---: | --- |
 | `shell` | 59 | 59 | Navigasi, tema, bahasa, akun, umpan umum, pencarian, bookmark |
 | `dashboard` | 84 | 84 | Statistik, grafik, tabel, probe relay/Blossom |
-| `composer` | 82 | 82 | Composer Markdown, unggah gambar, tag, pratinjau, kirim |
-| `notes` | 67 | 67 | Kartu catatan, thread, balasan, suka, bookmark, menu |
+| `composer` | 82 | 82 | Composer Markdown, unggah media, tag, pratinjau, kirim |
+| `notes` | 77 | 77 | Kartu catatan, thread, balasan, suka, bookmark, menu, media, video |
 | `pages` | 105 | 105 | Beranda, jelajah, arsip, detail, profil, halaman error |
-| **Total** | **397** | **397** | Seluruh kunci UI cocok 1:1 |
+| **Total** | **407** | **407** | Seluruh kunci UI cocok 1:1 |
 
 Katalog memakai bentuk objek biasa; tidak ada helper plural CLDR otomatis. Bila perlu variasi tunggal/jamak, gunakan kunci terpisah atau pilih di pemanggil.
 

@@ -2,7 +2,7 @@
 
 export const MAX_NOTE_LENGTH = 4000;
 export const MAX_IMAGES = 4;
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 
 export interface NoteImage {
   id: string;
@@ -11,6 +11,12 @@ export interface NoteImage {
   size: number;
   width?: number | null;
   height?: number | null;
+}
+
+/** Lampiran video (MP4) dikenali dari MIME imeta atau ekstensi URL lama. */
+export function isVideoMedia(media: Pick<NoteImage, 'mime' | 'url'>): boolean {
+  if (media.mime.toLowerCase().startsWith('video/')) return true;
+  return /\.mp4(?:$|[?#])/i.test(media.url);
 }
 
 /** Metadata Open Graph yang diambil server untuk tautan di dalam catatan. */

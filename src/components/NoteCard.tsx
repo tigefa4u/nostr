@@ -18,9 +18,10 @@ import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import { Link, useRouter } from '../lib/router';
 import { compactNumber, fullDate, relativeTime, timeZoneLabel } from '../lib/format';
-import type { Note, NoteImage } from '../shared/types';
+import { isVideoMedia, type Note, type NoteImage } from '../shared/types';
 import { InitialAvatar } from './Avatar';
 import { NoteBody } from './NoteBody';
+import { VideoPlayer } from './VideoPlayer';
 import { useLocalization } from '../localization/LocalizationContext';
 
 interface Props {
@@ -63,6 +64,7 @@ function ImageGrid({
 }) {
   const { t } = useLocalization();
   const count = images.length;
+  const singleVideo = count === 1 && isVideoMedia(images[0]);
   const itemSx = {
     position: 'relative',
     display: 'block',
@@ -80,6 +82,13 @@ function ImageGrid({
       display: 'block',
       transition: 'transform .35s ease',
     },
+    '& video': {
+      width: '100%',
+      height: '100%',
+      objectFit: 'contain',
+      display: 'block',
+      bgcolor: '#000',
+    },
     '&:hover img': { transform: onImage ? 'scale(1.015)' : 'none' },
   } as const;
 
@@ -93,33 +102,49 @@ function ImageGrid({
         overflow: 'hidden',
         gridTemplateColumns: count === 1 ? '1fr' : count === 3 ? '1.35fr 1fr' : '1fr 1fr',
         ...(count === 1
-          ? { '& > *': { aspectRatio: '16 / 10', maxHeight: 420 } }
+          ? { '& > *': { aspectRatio: singleVideo ? '16 / 9' : '16 / 10', maxHeight: 420 } }
           : count === 3
             ? { gridTemplateRows: '1fr 1fr', height: { xs: 280, sm: 340 }, '& > *:first-of-type': { gridRow: 'span 2' } }
             : { '& > *': { aspectRatio: count === 2 ? '1 / 0.9' : '1 / 1' } }),
       }}
     >
-      {images.map((image, index) => (
-        <Box
-          component="button"
-          type="button"
-          key={image.id}
-          sx={itemSx}
-          aria-label={t('notes.card.openImage', { index: index + 1, count })}
-          onClick={(event: MouseEvent) => {
-            event.stopPropagation();
-            onImage?.(images, index);
-          }}
-        >
+      {images.map((image, index) => {
+        if (isVideoMedia(image)) {
+          return (
+            <Box
+              key={image.id}
+              sx={{ ...itemSx, cursor: 'default' }}
+              onClick={(event: MouseEvent) => event.stopPropagation()}
+            >
+              <VideoPlayer
+                src={image.url}
+                label={t('notes.card.videoAlt', { index: index + 1, name: authorName })}
+              />
+            </Box>
+          );
+        }
+        return (
           <Box
-            component="img"
-            src={image.url}
-            alt={t('notes.card.imageAlt', { index: index + 1, name: authorName })}
-            loading="lazy"
-            decoding="async"
-          />
-        </Box>
-      ))}
+            component="button"
+            type="button"
+            key={image.id}
+            sx={itemSx}
+            aria-label={t('notes.card.openImage', { index: index + 1, count })}
+            onClick={(event: MouseEvent) => {
+              event.stopPropagation();
+              onImage?.(images, index);
+            }}
+          >
+            <Box
+              component="img"
+              src={image.url}
+              alt={t('notes.card.imageAlt', { index: index + 1, name: authorName })}
+              loading="lazy"
+              decoding="async"
+            />
+          </Box>
+        );
+      })}
     </Box>
   );
 }

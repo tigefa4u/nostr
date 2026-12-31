@@ -65,7 +65,7 @@ export function toggleNote(id: string, action: 'like' | 'bookmark'): Promise<Tog
   return toggleNostr(id, action);
 }
 
-/** Unggah gambar ke Blossom; hasilnya dipakai di tag imeta event Nostr. */
+/** Unggah media ke Blossom; hasilnya dipakai di tag imeta event Nostr. */
 export async function uploadBlob(file: File, sha256Hex: string, authorization: string): Promise<NoteImage> {
   const response = await fetch('/blossom/upload', {
     method: 'PUT',
@@ -77,7 +77,7 @@ export async function uploadBlob(file: File, sha256Hex: string, authorization: s
     body: file,
   });
   if (!response.ok) {
-    let message = 'Gambar gagal diunggah ke media server.';
+    let message = 'Media gagal diunggah ke media server.';
     try {
       const data = (await response.json()) as { message?: string };
       if (data.message) message = data.message;

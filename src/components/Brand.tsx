@@ -2,7 +2,7 @@ import { Box } from '@mui/material';
 import { Link } from '../lib/router';
 import { useLocalization } from '../localization/LocalizationContext';
 
-function Mark({ size = 34 }: { size?: number }) {
+export function BrandMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
       <rect width="64" height="64" rx="18" fill="var(--app-cobalt)" />
@@ -37,7 +37,7 @@ export function Brand({ compact = false, showMark = true }: { compact?: boolean;
         '&:hover .brand-dot': { transform: 'translateY(-2px)' },
       }}
     >
-      {showMark && <Mark />}
+      {showMark && <BrandMark />}
       {!compact && (
         <Box
           component="span"

@@ -3,8 +3,9 @@ import { Box, Dialog, IconButton, Typography } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import type { NoteImage } from '../shared/types';
+import { isVideoMedia, type NoteImage } from '../shared/types';
 import { useLocalization } from '../localization/LocalizationContext';
+import { VideoPlayer } from './VideoPlayer';
 
 interface Props {
   images: NoteImage[];
@@ -26,6 +27,7 @@ export function Lightbox({ images, index, onChange, onClose }: Props) {
   const open = images.length > 0;
   const count = images.length;
   const image = open ? images[Math.min(index, count - 1)] : null;
+  const video = image ? isVideoMedia(image) : false;
 
   useEffect(() => {
     if (!open) return;
@@ -79,22 +81,30 @@ export function Lightbox({ images, index, onChange, onClose }: Props) {
                 <ChevronLeftRoundedIcon />
               </IconButton>
             )}
-            <Box
-              component="img"
-              src={image.url}
-              alt={t('notes.lightbox.imageAlt', { index: index + 1, count })}
-              sx={{
-                display: 'block',
-                maxWidth: '100%',
-                maxHeight: { xs: '72vh', sm: '78vh' },
-                width: 'auto',
-                height: 'auto',
-                objectFit: 'contain',
-                borderRadius: { xs: 2, sm: 3 },
-                boxShadow: '0 24px 80px rgba(0,0,0,.45)',
-                bgcolor: '#0c121d',
-              }}
-            />
+            {video ? (
+              <VideoPlayer
+                src={image.url}
+                label={t('notes.lightbox.videoAlt', { index: index + 1, count })}
+                variant="lightbox"
+              />
+            ) : (
+              <Box
+                component="img"
+                src={image.url}
+                alt={t('notes.lightbox.imageAlt', { index: index + 1, count })}
+                sx={{
+                  display: 'block',
+                  maxWidth: '100%',
+                  maxHeight: { xs: '72vh', sm: '78vh' },
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  borderRadius: { xs: 2, sm: 3 },
+                  boxShadow: '0 24px 80px rgba(0,0,0,.45)',
+                  bgcolor: '#0c121d',
+                }}
+              />
+            )}
             {count > 1 && (
               <IconButton
                 aria-label={t('notes.lightbox.next')}

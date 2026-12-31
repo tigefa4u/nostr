@@ -37,7 +37,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NOTE_LENGTH, type Note, type NoteImage } from '../shared/types';
+import { MAX_IMAGES, MAX_MEDIA_BYTES, MAX_NOTE_LENGTH, type Note, type NoteImage } from '../shared/types';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import { uploadBlob } from '../lib/api';
@@ -66,7 +66,13 @@ interface Props {
 
 type EditorMode = 'edit' | 'preview';
 
-const ACCEPTED = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+const ACCEPTED = [...IMAGE_TYPES, 'video/mp4', '.mp4'].join(',');
+const MP4_EXTENSION_RE = /\.mp4$/i;
+
+function isSupportedMedia(file: File): boolean {
+  return IMAGE_TYPES.includes(file.type) || file.type === 'video/mp4' || MP4_EXTENSION_RE.test(file.name);
+}
 
 const dayHeaderFormats: Record<Locale, Intl.DateTimeFormat> = {
   'id-ID': new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }),
@@ -167,7 +173,7 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
   const tooLong = remaining < 0;
   const canSubmit = !submitting && !tooLong && (body.trim().length > 0 || attachments.length > 0);
 
-  /* ------------------------------ Gambar ------------------------------ */
+  /* ------------------------------ Media ------------------------------ */
 
   const addFiles = (incoming: File[]) => {
     setError('');
@@ -178,11 +184,11 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
     }
     const accepted: Attachment[] = [];
     for (const file of incoming.slice(0, room)) {
-      if (!ACCEPTED.split(',').includes(file.type)) {
+      if (!isSupportedMedia(file)) {
         setError(t('composer.error.format'));
         continue;
       }
-      if (file.size > MAX_IMAGE_BYTES) {
+      if (file.size > MAX_MEDIA_BYTES) {
         setError(t('composer.error.size'));
         continue;
       }
@@ -203,7 +209,7 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
   };
 
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith('image/'));
+    const files = Array.from(event.clipboardData.files).filter(isSupportedMedia);
     if (files.length) {
       event.preventDefault();
       addFiles(files);
@@ -214,7 +220,7 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
     setDragging(false);
-    addFiles(Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith('image/')));
+    addFiles(Array.from(event.dataTransfer.files).filter(isSupportedMedia));
   };
 
   const removeAttachment = (id: string) => {
@@ -444,7 +450,7 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
     setSubmitting(true);
     setError('');
     try {
-      // Gambar diunggah ke /blossom/upload dengan auth kind 24242, lalu jadi satu event kind 1.
+      // Media diunggah ke /blossom/upload dengan auth kind 24242, lalu jadi satu event kind 1.
       const uploaded: NoteImage[] = [];
       for (const item of attachments) {
         const bytes = new Uint8Array(await item.file.arrayBuffer());
@@ -762,12 +768,25 @@ export function Composer({ parent, authorName, onDone, onCancelReply, autoFocus,
                       borderColor: 'divider',
                     }}
                   >
-                    <Box
-                      component="img"
-                      src={attachment.url}
-                      alt={t('composer.image.previewAlt', { index: index + 1 })}
-                      sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
+                    {attachment.file.type === 'video/mp4' || MP4_EXTENSION_RE.test(attachment.file.name) ? (
+                      <Box
+                        component="video"
+                        src={attachment.url}
+                        controls
+                        muted
+                        playsInline
+                        preload="metadata"
+                        aria-label={t('composer.image.previewAlt', { index: index + 1 })}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', bgcolor: '#000' }}
+                      />
+                    ) : (
+                      <Box
+                        component="img"
+                        src={attachment.url}
+                        alt={t('composer.image.previewAlt', { index: index + 1 })}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    )}
                     <IconButton
                       size="small"
                       aria-label={t('composer.image.removeAria', { index: index + 1 })}
